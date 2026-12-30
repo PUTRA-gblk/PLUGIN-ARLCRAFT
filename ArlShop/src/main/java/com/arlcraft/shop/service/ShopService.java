@@ -87,6 +87,15 @@ public final class ShopService {
 
     private com.arlcraft.shop.config.ShopConfig cfg() { return plugin.config(); }
     public ShopRepository repo() { return plugin.repo(); }
+
+    public <T> java.util.concurrent.CompletableFuture<T> future(java.util.function.Supplier<T> s) {
+        java.util.concurrent.CompletableFuture<T> f = new java.util.concurrent.CompletableFuture<>();
+        async(() -> {
+            try { f.complete(s.get()); }
+            catch (Throwable t) { f.completeExceptionally(t); }
+        });
+        return f;
+    }
     public EconomyGateway economy() { return plugin.economy(); }
     public RankChecker ranks() { return ranks; }
 
@@ -541,6 +550,93 @@ public final class ShopService {
         });
     }
 
+    // ------------------------------------------------------------------
+    // Resolve an item definition from config, falling back to the database-backed store.
+    // ------------------------------------------------------------------
+
+    public ItemDef resolveItemDef(String itemId) {
+        ItemDef d = cfg().item(itemId);
+        if (d != null) return d;
+        try {
+            if (repo().ready()) {
+                com.arlcraft.shop.api.ItemInfo info = repo().getItem(itemId);
+                if (info != null) {
+                    ItemDef x = new ItemDef();
+                    x.id = info.itemId();
+                    try { x.material = Material.valueOf(info.material()); } catch (Exception ignored) { }
+                    x.title = info.displayName();
+                    x.category = info.categoryId() == null ? "" : info.categoryId();
+                    x.buyPrice = info.buyPrice() == null ? java.math.BigDecimal.ZERO : info.buyPrice();
+                    x.sellPrice = info.sellPrice() == null ? java.math.BigDecimal.ZERO : info.sellPrice();
+                    x.currency = info.currency() == null || info.currency().isBlank() ? "MONEY" : info.currency();
+                    x.enabled = info.enabled();
+                    x.stock = info.stock();
+                    return x;
+                }
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    // ------------------------------------------------------------------
+    // SELL by item id (API-level): removes matching stacks from inventory and credits economy.
+    // ------------------------------------------------------------------
+
+    public void sell(Player p, String itemId, int quantity) {
+        if (!isOpen()) { send(p, "shop-disabled"); return; }
+        if (!cfg().sellEnabled()) { send(p, "sell-disabled"); return; }
+        if (!p.hasPermission("arlshop.use")) { send(p, "no-permission"); return; }
+        if (!p.hasPermission("arlshop.sell")) { send(p, "no-permission"); return; }
+        String extra = cfg().sellPermission();
+        if (extra != null && !extra.isBlank() && !p.hasPermission(extra)) { send(p, "no-permission"); return; }
+        ItemDef d = resolveItemDef(itemId);
+        if (d == null) { send(p, "unknown-item", "item", itemId); return; }
+        String cur = currency(d);
+        java.math.BigDecimal sp = sellPrice(d);
+        if (sp.compareTo(java.math.BigDecimal.ZERO) <= 0) { send(p, "restricted-no-price"); return; }
+        if (!d.sellable) { send(p, "not-sellable"); return; }
+        int max = maxSell(d);
+        if (!PriceMath.validAmount(quantity, max)) { send(p, "invalid-amount", "max", String.valueOf(max)); return; }
+        long total = PriceMath.total(sp, quantity, max, cfg().maxTotalPrice());
+        if (total <= 0) { send(p, "invalid-amount", "max", String.valueOf(max)); return; }
+        if (busy.containsKey(p.getUniqueId())) { send(p, "busy"); return; }
+        int cd = cooldownRemaining(p.getUniqueId());
+        if (cd > 0) { send(p, "cooldown", "seconds", String.valueOf(cd)); return; }
+        java.util.List<SellEntry> entries = new java.util.ArrayList<>();
+        int remaining = quantity;
+        ItemStack[] contents = p.getInventory().getStorageContents();
+        for (int slot = 0; slot < contents.length && remaining > 0; slot++) {
+            ItemStack it = contents[slot];
+            if (it == null || it.getType().isAir()) continue;
+            if (it.getType() != d.material) continue;
+            if (d.customModelData >= 0) {
+                ItemMeta meta = it.getItemMeta();
+                if (meta == null || !meta.hasCustomModelData() || meta.getCustomModelData() != d.customModelData) continue;
+            }
+            SellMatcher.ItemSnap snap = snapshot(it);
+            if (snap.customName() && !d.allowRenamed) continue;
+            if (snap.lore() && !d.allowLore) continue;
+            if (snap.pdc() && !d.allowCustomPdc) continue;
+            if (snap.enchanted() && !d.allowEnchanted) continue;
+            if (snap.customModelData() != null && !d.allowCustomModelData) continue;
+            if (d.protectedItem) continue;
+            int take = Math.min(remaining, it.getAmount());
+            ItemStack taken = it.clone();
+            taken.setAmount(take);
+            long takeTotal = PriceMath.total(sp, take, max, cfg().maxTotalPrice());
+            if (takeTotal <= 0) continue;
+            entries.add(new SellEntry(slot, d.id, d.title == null || d.title.isBlank() ? d.id : d.title, d.material.name(), taken, take, sp, takeTotal));
+            remaining -= take;
+        }
+        if (remaining > 0) { send(p, "inventory-changed"); return; }
+        long actualTotal = 0; int actualAmount = 0;
+        for (SellEntry e : entries) { actualTotal += e.total(); actualAmount += e.amount(); }
+        if (actualTotal <= 0) { send(p, "invalid-amount", "max", String.valueOf(max)); return; }
+        if (!acquire(p.getUniqueId())) { send(p, "busy"); return; }
+        markAction(p.getUniqueId());
+        beginSell(p, TxStatus.TYPE_SELL, d.id, d.material.name(), d.id + ":" + quantity, actualAmount, actualTotal, cur, entries);
+    }
+
     private void deliverBought(Player p, TxRecord rec, ItemDef d, int amount, ItemStack proto) {
         Player online = Bukkit.getPlayer(UUID.fromString(rec.playerUuid));
         if (online == null || !online.isOnline()) {
@@ -867,14 +963,19 @@ public final class ShopService {
                 Inventory inv = pl.getInventory();
                 for (SellEntry e : entries) {
                     ItemStack cur = inv.getItem(e.slot());
-                    if (cur == null || !cur.equals(e.stack())) {
+                    if (cur == null || !cur.isSimilar(e.stack()) || cur.getAmount() < e.amount()) {
                         async(() -> repo().updateTx(rec.txnId, TxStatus.FAILED, ""));
                         send(pl, "inventory-changed");
                         release(uuid);
                         return;
                     }
                 }
-                for (SellEntry e : entries) inv.setItem(e.slot(), null);
+                for (SellEntry e : entries) {
+                    ItemStack cur = inv.getItem(e.slot());
+                    int left = cur.getAmount() - e.amount();
+                    if (left <= 0) inv.setItem(e.slot(), null);
+                    else { ItemStack c = cur.clone(); c.setAmount(left); inv.setItem(e.slot(), c); }
+                }
                 async(() -> creditSell(pl, rec, entries));
             });
         });
@@ -917,13 +1018,9 @@ public final class ShopService {
     private void restoreItems(Player p, List<SellEntry> entries) {
         Inventory inv = p.getInventory();
         for (SellEntry e : entries) {
-            ItemStack cur = inv.getItem(e.slot());
-            if (cur == null || cur.getType().isAir()) {
-                inv.setItem(e.slot(), e.stack().clone());
-            } else {
-                Map<Integer, ItemStack> left = inv.addItem(e.stack().clone());
-                for (ItemStack l : left.values()) p.getWorld().dropItemNaturally(p.getLocation(), l);
-            }
+            ItemStack toRestore = e.stack().clone();
+            Map<Integer, ItemStack> left = inv.addItem(toRestore);
+            for (ItemStack l : left.values()) p.getWorld().dropItemNaturally(p.getLocation(), l);
         }
     }
 
@@ -937,6 +1034,13 @@ public final class ShopService {
             if (!tablesReady) {
                 plugin.getLogger().severe("ArlShop database tables are not ready. Transactions are disabled until the database works.");
                 return;
+            }
+            try {
+                com.arlcraft.shop.migration.ConfigToDatabaseMigration m = new com.arlcraft.shop.migration.ConfigToDatabaseMigration(plugin, repo());
+                com.arlcraft.shop.migration.ConfigToDatabaseMigration.MigrationReport r = m.run();
+                plugin.getLogger().info("ArlShop migration report: shops=" + r.shops() + " categories=" + r.categories() + " items=" + r.items() + " skipped=" + r.skipped() + " failures=" + r.failures().size());
+            } catch (Throwable t) {
+                plugin.getLogger().warning("ArlShop config migration failed: " + t.getMessage());
             }
             recover();
             globalStats = repo().stats();

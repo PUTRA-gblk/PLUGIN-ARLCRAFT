@@ -91,6 +91,42 @@ public final class ShopRepository {
             index(st, "idx_" + tTx + "_item", tTx, "item_id");
             index(st, "idx_" + tTx + "_status", tTx, "status");
             index(st, "idx_" + tTx + "_created", tTx, "created_at");
+            // management tables (Phase 2)
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS arl_shop_shops ("
+                    + "shop_id VARCHAR(64) PRIMARY KEY, "
+                    + "shop_name VARCHAR(128) NOT NULL, "
+                    + "description VARCHAR(512), "
+                    + "owner_uuid VARCHAR(36), "
+                    + "shop_type VARCHAR(32) NOT NULL DEFAULT 'SERVER_SHOP', "
+                    + "status VARCHAR(16) NOT NULL DEFAULT 'OPEN', "
+                    + "created_at BIGINT NOT NULL, "
+                    + "updated_at BIGINT NOT NULL)");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS arl_shop_categories ("
+                    + "category_id VARCHAR(64) PRIMARY KEY, "
+                    + "category_name VARCHAR(128) NOT NULL, "
+                    + "description VARCHAR(512), "
+                    + "icon VARCHAR(64), "
+                    + "priority INT NOT NULL DEFAULT 0, "
+                    + "enabled BOOLEAN NOT NULL DEFAULT TRUE, "
+                    + "created_at BIGINT NOT NULL, "
+                    + "updated_at BIGINT NOT NULL)");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS arl_shop_items ("
+                    + "item_id VARCHAR(64) PRIMARY KEY, "
+                    + "shop_id VARCHAR(64), "
+                    + "category_id VARCHAR(64), "
+                    + "material VARCHAR(64) NOT NULL, "
+                    + "serialized_item TEXT, "
+                    + "buy_price VARCHAR(64) NOT NULL DEFAULT '0', "
+                    + "sell_price VARCHAR(64) NOT NULL DEFAULT '0', "
+                    + "currency_id VARCHAR(16) NOT NULL DEFAULT 'MONEY', "
+                    + "stock INT NOT NULL DEFAULT -1, "
+                    + "max_stock INT NOT NULL DEFAULT -1, "
+                    + "enabled BOOLEAN NOT NULL DEFAULT TRUE, "
+                    + "created_at BIGINT NOT NULL, "
+                    + "updated_at BIGINT NOT NULL)");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS arl_shop_migrations (version INT PRIMARY KEY, name VARCHAR(64), applied_at BIGINT NOT NULL)");
+            index(st, "idx_shop_items_shop", "arl_shop_items", "shop_id");
+            index(st, "idx_shop_items_cat", "arl_shop_items", "category_id");
             return true;
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "ArlShop table creation failed: " + e.getMessage());
@@ -479,4 +515,361 @@ public final class ShopRepository {
             return "";
         }
     }
+
+    // ------------------------------------------------------------------
+    // Management: Shops
+    // ------------------------------------------------------------------
+
+    public boolean insertShop(com.arlcraft.shop.api.ShopInfo s) {
+        if (s == null || s.shopId() == null || s.shopId().isBlank()) return false;
+        long now = System.currentTimeMillis();
+        String sql = "INSERT INTO arl_shop_shops (shop_id, shop_name, description, owner_uuid, shop_type, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, s.shopId());
+            ps.setString(2, s.name() == null ? s.shopId() : s.name());
+            ps.setString(3, s.description());
+            if (s.owner() == null) ps.setNull(4, java.sql.Types.VARCHAR); else ps.setString(4, s.owner().toString());
+            ps.setString(5, s.type() == null || s.type().isBlank() ? "SERVER_SHOP" : s.type());
+            ps.setString(6, s.status() == null || s.status().isBlank() ? "OPEN" : s.status());
+            ps.setLong(7, now);
+            ps.setLong(8, now);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop insertShop failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public com.arlcraft.shop.api.ShopInfo getShop(String shopId) {
+        if (shopId == null || shopId.isBlank()) return null;
+        String sql = "SELECT shop_id, shop_name, description, owner_uuid, shop_type, status FROM arl_shop_shops WHERE shop_id = ?";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, shopId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapShop(rs);
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getShop failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    public java.util.List<com.arlcraft.shop.api.ShopInfo> getAllShops() {
+        java.util.List<com.arlcraft.shop.api.ShopInfo> out = new java.util.ArrayList<>();
+        try (Connection c = connection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT shop_id, shop_name, description, owner_uuid, shop_type, status FROM arl_shop_shops ORDER BY shop_id")) {
+            while (rs.next()) out.add(mapShop(rs));
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getAllShops failed: " + e.getMessage());
+        }
+        return out;
+    }
+
+    private com.arlcraft.shop.api.ShopInfo mapShop(ResultSet rs) throws java.sql.SQLException {
+        String owner = rs.getString("owner_uuid");
+        java.util.UUID u = null;
+        if (owner != null && !owner.isBlank()) try { u = java.util.UUID.fromString(owner); } catch (Exception ignored) { }
+        return new com.arlcraft.shop.api.ShopInfo(rs.getString("shop_id"), rs.getString("shop_name"), rs.getString("description"), u, rs.getString("shop_type"), rs.getString("status"));
+    }
+
+    public boolean updateShop(com.arlcraft.shop.api.ShopInfo s) {
+        if (s == null || s.shopId() == null || s.shopId().isBlank()) return false;
+        String sql = "UPDATE arl_shop_shops SET shop_name=?, description=?, owner_uuid=?, shop_type=?, status=?, updated_at=? WHERE shop_id=?";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, s.name() == null ? s.shopId() : s.name());
+            ps.setString(2, s.description());
+            if (s.owner() == null) ps.setNull(3, java.sql.Types.VARCHAR); else ps.setString(3, s.owner().toString());
+            ps.setString(4, s.type() == null || s.type().isBlank() ? "SERVER_SHOP" : s.type());
+            ps.setString(5, s.status() == null || s.status().isBlank() ? "OPEN" : s.status());
+            ps.setLong(6, System.currentTimeMillis());
+            ps.setString(7, s.shopId());
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop updateShop failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean deleteShop(String shopId) {
+        if (shopId == null || shopId.isBlank()) return false;
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("DELETE FROM arl_shop_shops WHERE shop_id = ?")) {
+            ps.setString(1, shopId);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop deleteShop failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean shopExists(String shopId) {
+        if (shopId == null || shopId.isBlank()) return false;
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("SELECT 1 FROM arl_shop_shops WHERE shop_id = ?")) {
+            ps.setString(1, shopId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (Exception e) { return false; }
+    }
+
+    // ------------------------------------------------------------------
+    // Management: Categories
+    // ------------------------------------------------------------------
+
+    public boolean insertCategory(com.arlcraft.shop.api.CategoryInfo c) {
+        if (c == null || c.categoryId() == null || c.categoryId().isBlank()) return false;
+        long now = System.currentTimeMillis();
+        String sql = "INSERT INTO arl_shop_categories (category_id, category_name, description, icon, priority, enabled, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)";
+        try (Connection conn = connection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, c.categoryId());
+            ps.setString(2, c.name() == null ? c.categoryId() : c.name());
+            ps.setString(3, c.description());
+            ps.setString(4, c.icon());
+            ps.setInt(5, c.priority());
+            ps.setBoolean(6, c.enabled());
+            ps.setLong(7, now);
+            ps.setLong(8, now);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop insertCategory failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public com.arlcraft.shop.api.CategoryInfo getCategory(String categoryId) {
+        if (categoryId == null || categoryId.isBlank()) return null;
+        String sql = "SELECT category_id, category_name, description, icon, priority, enabled FROM arl_shop_categories WHERE category_id = ?";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, categoryId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapCategory(rs);
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getCategory failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    public java.util.List<com.arlcraft.shop.api.CategoryInfo> getCategories() {
+        java.util.List<com.arlcraft.shop.api.CategoryInfo> out = new java.util.ArrayList<>();
+        try (Connection c = connection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT category_id, category_name, description, icon, priority, enabled FROM arl_shop_categories ORDER BY priority, category_id")) {
+            while (rs.next()) out.add(mapCategory(rs));
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getCategories failed: " + e.getMessage());
+        }
+        return out;
+    }
+
+    private com.arlcraft.shop.api.CategoryInfo mapCategory(ResultSet rs) throws java.sql.SQLException {
+        return new com.arlcraft.shop.api.CategoryInfo(rs.getString("category_id"), rs.getString("category_name"), rs.getString("description"), rs.getString("icon"), rs.getInt("priority"), rs.getBoolean("enabled"));
+    }
+
+    public boolean updateCategory(com.arlcraft.shop.api.CategoryInfo c) {
+        if (c == null || c.categoryId() == null || c.categoryId().isBlank()) return false;
+        String sql = "UPDATE arl_shop_categories SET category_name=?, description=?, icon=?, priority=?, enabled=?, updated_at=? WHERE category_id=?";
+        try (Connection conn = connection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, c.name() == null ? c.categoryId() : c.name());
+            ps.setString(2, c.description());
+            ps.setString(3, c.icon());
+            ps.setInt(4, c.priority());
+            ps.setBoolean(5, c.enabled());
+            ps.setLong(6, System.currentTimeMillis());
+            ps.setString(7, c.categoryId());
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop updateCategory failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean deleteCategory(String categoryId) {
+        if (categoryId == null || categoryId.isBlank()) return false;
+        // validate not in use
+        if (categoryInUse(categoryId)) return false;
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("DELETE FROM arl_shop_categories WHERE category_id = ?")) {
+            ps.setString(1, categoryId);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop deleteCategory failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean categoryInUse(String categoryId) {
+        if (categoryId == null || categoryId.isBlank()) return false;
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("SELECT 1 FROM arl_shop_items WHERE category_id = ? LIMIT 1")) {
+            ps.setString(1, categoryId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (Exception e) { return false; }
+    }
+
+    public boolean categoryExists(String categoryId) {
+        if (categoryId == null || categoryId.isBlank()) return true; // empty allowed
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("SELECT 1 FROM arl_shop_categories WHERE category_id = ?")) {
+            ps.setString(1, categoryId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (Exception e) { return false; }
+    }
+
+    public boolean setCategoryPriority(String categoryId, int priority) {
+        com.arlcraft.shop.api.CategoryInfo c = getCategory(categoryId);
+        if (c == null) return false;
+        return updateCategory(new com.arlcraft.shop.api.CategoryInfo(c.categoryId(), c.name(), c.description(), c.icon(), priority, c.enabled()));
+    }
+
+    public boolean setCategoryEnabled(String categoryId, boolean enabled) {
+        com.arlcraft.shop.api.CategoryInfo c = getCategory(categoryId);
+        if (c == null) return false;
+        return updateCategory(new com.arlcraft.shop.api.CategoryInfo(c.categoryId(), c.name(), c.description(), c.icon(), c.priority(), enabled));
+    }
+
+    // ------------------------------------------------------------------
+    // Management: Items
+    // ------------------------------------------------------------------
+
+    public boolean insertItem(com.arlcraft.shop.api.ItemInfo item) {
+        if (item == null || item.itemId() == null || item.itemId().isBlank()) return false;
+        long now = System.currentTimeMillis();
+        String sql = "INSERT INTO arl_shop_items (item_id, shop_id, category_id, material, serialized_item, buy_price, sell_price, currency_id, stock, max_stock, enabled, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, item.itemId());
+            ps.setString(2, item.shopId());
+            if (item.categoryId() == null || item.categoryId().isBlank()) ps.setNull(3, java.sql.Types.VARCHAR); else ps.setString(3, item.categoryId());
+            ps.setString(4, item.material());
+            ps.setNull(5, java.sql.Types.VARCHAR);
+            ps.setString(6, item.buyPrice() == null ? "0" : item.buyPrice().toPlainString());
+            ps.setString(7, item.sellPrice() == null ? "0" : item.sellPrice().toPlainString());
+            ps.setString(8, item.currency() == null || item.currency().isBlank() ? "MONEY" : item.currency().toUpperCase());
+            ps.setInt(9, item.stock());
+            ps.setInt(10, -1);
+            ps.setBoolean(11, item.enabled());
+            ps.setLong(12, now);
+            ps.setLong(13, now);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop insertItem failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public com.arlcraft.shop.api.ItemInfo getItem(String itemId) {
+        if (itemId == null || itemId.isBlank()) return null;
+        String sql = "SELECT item_id, shop_id, category_id, material, buy_price, sell_price, currency_id, stock, enabled FROM arl_shop_items WHERE item_id = ?";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, itemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapItem(rs);
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getItem failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    public java.util.List<com.arlcraft.shop.api.ItemInfo> getItems(String shopId) {
+        java.util.List<com.arlcraft.shop.api.ItemInfo> out = new java.util.ArrayList<>();
+        String sql = shopId == null || shopId.isBlank()
+                ? "SELECT item_id, shop_id, category_id, material, buy_price, sell_price, currency_id, stock, enabled FROM arl_shop_items ORDER BY item_id"
+                : "SELECT item_id, shop_id, category_id, material, buy_price, sell_price, currency_id, stock, enabled FROM arl_shop_items WHERE shop_id = ? ORDER BY item_id";
+        try (Connection c = connection()) {
+            PreparedStatement ps = c.prepareStatement(sql);
+            if (shopId != null && !shopId.isBlank()) ps.setString(1, shopId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(mapItem(rs));
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getItems failed: " + e.getMessage());
+        }
+        return out;
+    }
+
+    public java.util.List<com.arlcraft.shop.api.ItemInfo> getAllItems() { return getItems(null); }
+
+    private com.arlcraft.shop.api.ItemInfo mapItem(ResultSet rs) throws java.sql.SQLException {
+        String cat = rs.getString("category_id");
+        java.math.BigDecimal buy = new java.math.BigDecimal(rs.getString("buy_price"));
+        java.math.BigDecimal sell = new java.math.BigDecimal(rs.getString("sell_price"));
+        return new com.arlcraft.shop.api.ItemInfo(rs.getString("item_id"), rs.getString("shop_id"), cat == null ? "" : cat, rs.getString("material"), rs.getString("item_id"), buy, sell, rs.getString("currency_id"), rs.getInt("stock"), rs.getBoolean("enabled"));
+    }
+
+    public boolean updateItem(com.arlcraft.shop.api.ItemInfo item) {
+        if (item == null || item.itemId() == null || item.itemId().isBlank()) return false;
+        String sql = "UPDATE arl_shop_items SET shop_id=?, category_id=?, material=?, buy_price=?, sell_price=?, currency_id=?, stock=?, enabled=?, updated_at=? WHERE item_id=?";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, item.shopId());
+            if (item.categoryId() == null || item.categoryId().isBlank()) ps.setNull(2, java.sql.Types.VARCHAR); else ps.setString(2, item.categoryId());
+            ps.setString(3, item.material());
+            ps.setString(4, item.buyPrice() == null ? "0" : item.buyPrice().toPlainString());
+            ps.setString(5, item.sellPrice() == null ? "0" : item.sellPrice().toPlainString());
+            ps.setString(6, item.currency() == null || item.currency().isBlank() ? "MONEY" : item.currency().toUpperCase());
+            ps.setInt(7, item.stock());
+            ps.setBoolean(8, item.enabled());
+            ps.setLong(9, System.currentTimeMillis());
+            ps.setString(10, item.itemId());
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop updateItem failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean removeItem(String itemId) {
+        if (itemId == null || itemId.isBlank()) return false;
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("DELETE FROM arl_shop_items WHERE item_id = ?")) {
+            ps.setString(1, itemId);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop removeItem failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean itemExists(String itemId) {
+        if (itemId == null || itemId.isBlank()) return false;
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("SELECT 1 FROM arl_shop_items WHERE item_id = ?")) {
+            ps.setString(1, itemId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (Exception e) { return false; }
+    }
+
+    public boolean updateItemPrice(String itemId, java.math.BigDecimal buy, java.math.BigDecimal sell) {
+        com.arlcraft.shop.api.ItemInfo it = getItem(itemId);
+        if (it == null) return false;
+        return updateItem(new com.arlcraft.shop.api.ItemInfo(it.itemId(), it.shopId(), it.categoryId(), it.material(), it.displayName(),
+                buy == null ? it.buyPrice() : buy, sell == null ? it.sellPrice() : sell, it.currency(), it.stock(), it.enabled()));
+    }
+
+    public boolean updateItemStock(String itemId, int stock) {
+        com.arlcraft.shop.api.ItemInfo it = getItem(itemId);
+        if (it == null || stock < -1) return false;
+        return updateItem(new com.arlcraft.shop.api.ItemInfo(it.itemId(), it.shopId(), it.categoryId(), it.material(), it.displayName(),
+                it.buyPrice(), it.sellPrice(), it.currency(), stock, it.enabled()));
+    }
+
+    public boolean setItemEnabled(String itemId, boolean enabled) {
+        com.arlcraft.shop.api.ItemInfo it = getItem(itemId);
+        if (it == null) return false;
+        return updateItem(new com.arlcraft.shop.api.ItemInfo(it.itemId(), it.shopId(), it.categoryId(), it.material(), it.displayName(),
+                it.buyPrice(), it.sellPrice(), it.currency(), it.stock(), enabled));
+    }
+
+    // ------------------------------------------------------------------
+    // Migration helpers
+    // ------------------------------------------------------------------
+
+    public boolean migrationApplied(int version) {
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("SELECT 1 FROM arl_shop_migrations WHERE version = ?")) {
+            ps.setInt(1, version);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (Exception e) { return false; }
+    }
+
+    public boolean markMigration(int version, String name) {
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement("INSERT INTO arl_shop_migrations (version, name, applied_at) VALUES (?,?,?)")) {
+            ps.setInt(1, version);
+            ps.setString(2, name);
+            ps.setLong(3, System.currentTimeMillis());
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            // maybe already applied
+            return false;
+        }
+    }
 }
+
