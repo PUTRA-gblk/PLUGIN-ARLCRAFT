@@ -1,0 +1,17 @@
+# ArlShop shop categories (GLOBAL scope, synced through ArlDatabase + Redis events)
+# scope: GLOBAL (all servers) | SERVER (only "server") | WORLD (only "world")
+# slot: -1 = auto placement, page: 0 = auto page
+categories:
+  ORES:
+    title: "&bOres"
+    icon: DIAMOND
+    lore:
+      - "&7Ores and minerals"
+    slot: 11
+    page: 1
+    position: 0
+    enabled: true
+    scope: GLOBAL
+    server: ""
+    world: ""
+    permission: ""

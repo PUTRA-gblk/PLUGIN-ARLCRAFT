@@ -1,0 +1,14 @@
+# ArlShop main configuration
+# config-version is used for safe migration (missing keys get defaults, existing values are kept).
+config-version: 1
+
+# Server identity used for SERVER scope and price overrides.
+# Empty = use ArlCore server name, then the Bukkit server name.
+server-name: ""
+
+# Default currency for shop prices when an item does not set "currency".
+# Allowed: MONEY, COIN, CREDIT (ArlEconomy currencies).
+default-currency: MONEY
+
+# Print extra debug lines to the server console.
+debug: false

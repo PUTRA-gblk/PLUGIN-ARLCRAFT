@@ -1,0 +1,34 @@
+# ArlShop network-wide configuration (Velocity + multiple Paper backends).
+# Redis (through ArlCore messaging) carries small events only. MySQL/MariaDB (ArlDatabase) is the durable source of truth.
+# scope:
+#   GLOBAL          -> same data on all servers (catalog, prices, settings, transactions)
+#   SERVER_SPECIFIC -> per server availability, prices (price-overrides), stock (stock-scope: SERVER)
+#   WORLD_SPECIFIC  -> per world availability (scope: WORLD, world: ...), stock (stock-scope: WORLD)
+network:
+  enabled: true
+  # Identity used in events. Empty = ArlCore server name, then Bukkit server name.
+  server-id: ""
+  schema-version: 1
+  # Reload items/categories/settings from the ArlDatabase snapshot when another server publishes a change.
+  sync-config: true
+  # Retry interval for Redis reconnect + reconciliation (seconds).
+  reconcile-seconds: 60
+  channels:
+    item-updated: "arlcraft:shop:item-updated"
+    category-updated: "arlcraft:shop:category-updated"
+    price-updated: "arlcraft:shop:price-updated"
+    stock-updated: "arlcraft:shop:stock-updated"
+    settings-updated: "arlcraft:shop:settings-updated"
+    transaction: "arlcraft:shop:transaction"
+    cache-invalidate: "arlcraft:shop:cache-invalidate"
+  tables:
+    configs: arlshop_configs
+  # Files stored in the durable ArlDatabase snapshot (config.yml, network.yml and database.yml stay local per server).
+  synced-files:
+    - items.yml
+    - categories.yml
+    - shop.yml
+    - buy.yml
+    - sell.yml
+    - gui.yml
+    - messages.yml

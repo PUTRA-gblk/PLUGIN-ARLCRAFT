@@ -1,0 +1,74 @@
+name: ArlShop
+version: 1.0.0
+main: com.arlcraft.shop.ArlShop
+api-version: '26.3'
+description: ArlCraft player shop, admin shop GUI, safe economy transactions and network-wide sync.
+authors: [ArlCraft]
+softdepend: [ArlCore, ArlEconomy, ArlGUI, ArlPermissions, ArlRanks, ArlPlaceholder, floodgate, Geyser-Spigot]
+commands:
+  shop:
+    description: Open the ArlCraft shop and player shop commands
+    usage: /shop [category|sell|sellall|search|history|buy]
+    aliases: [arlshop]
+  sell:
+    description: Sell the item in your hand (legacy alias)
+    usage: /sell [all]
+  shopadmin:
+    description: ArlShop administration
+    usage: /shopadmin <gui|reload|category|item|stock|history|info|give>
+permissions:
+  arlshop.use:
+    description: Open the shop and buy items.
+    default: true
+  arlshop.sell:
+    description: Sell the item in hand.
+    default: true
+  arlshop.sellall:
+    description: Use the sell all preview and sell all items.
+    default: true
+  arlshop.search:
+    description: Search shop items.
+    default: true
+  arlshop.history:
+    description: View own shop transaction history.
+    default: true
+  arlshop.admin:
+    description: Parent permission for all ArlShop admin permissions.
+    default: op
+    children:
+      arlshop.admin.gui: true
+      arlshop.admin.reload: true
+      arlshop.admin.category: true
+      arlshop.admin.item: true
+      arlshop.admin.price: true
+      arlshop.admin.stock: true
+      arlshop.admin.history: true
+      arlshop.admin.player: true
+      arlshop.admin.give: true
+  arlshop.admin.gui:
+    description: Open the ArlShop admin GUI and change shop settings.
+    default: op
+  arlshop.admin.reload:
+    description: Reload ArlShop configuration.
+    default: op
+  arlshop.admin.category:
+    description: Create, edit and delete shop categories.
+    default: op
+  arlshop.admin.item:
+    description: Add, edit and remove shop items.
+    default: op
+  arlshop.admin.price:
+    description: Change buy and sell prices.
+    default: op
+  arlshop.admin.stock:
+    description: View and change shop stock.
+    default: op
+  arlshop.admin.history:
+    description: View all shop transactions.
+    default: op
+  arlshop.admin.player:
+    description: View shop activity of a player.
+    default: op
+  arlshop.admin.give:
+    description: Give a configured shop item to a player.
+    default: op

@@ -1,0 +1,35 @@
+# ArlShop shop settings (GLOBAL scope, synced through ArlDatabase + Redis events)
+shop:
+  enabled: true
+  scope: GLOBAL
+
+  buy:
+    enabled: true
+    require-confirmation: true
+    maximum-quantity: 2304
+
+  sell:
+    enabled: true
+    sell-hand: true
+    sell-all: true
+    require-confirmation: true
+
+  transaction:
+    # Seconds between two shop transactions of the same player (0 = no cooldown).
+    cooldown: 1
+    log-history: true
+    # Transactions stuck in PENDING / PAID / ITEMS_REMOVED longer than this are recovered on start.
+    recovery-min-age-seconds: 30
+    # Largest single transaction total (anti overflow / price abuse guard).
+    maximum-total-price: 1000000000
+
+  stock:
+    enabled: false
+    # GLOBAL | SERVER | WORLD (default stock scope when an item does not set "stock-scope")
+    synchronization: GLOBAL
+
+  limits:
+    sellall-max-items: 2304
+    history-page-size: 28
+    admin-page-size: 45
+    search-max-results: 112

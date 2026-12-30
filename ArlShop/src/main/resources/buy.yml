@@ -1,0 +1,11 @@
+# Buy settings
+buy:
+  # Permission needed to buy (player permission arlshop.use is always required too).
+  require-permission: ""
+  # Seconds a purchase preview (GUI or /shop buy) stays valid.
+  confirm-timeout-seconds: 60
+  # Allowed currencies for buying; items using another currency are rejected.
+  allowed-currencies:
+    - MONEY
+    - COIN
+    - CREDIT

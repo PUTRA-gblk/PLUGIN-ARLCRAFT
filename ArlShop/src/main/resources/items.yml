@@ -1,0 +1,77 @@
+# ArlShop shop items (GLOBAL scope, synced through ArlDatabase + Redis events)
+# Item identity = the config key (id). The material is stored in "material" (legacy key "item" is also read).
+# scope: GLOBAL (all servers) | SERVER (only "server") | WORLD (only "world")
+# stock: -1 = unlimited. 0 or higher = limited stock (initial value, stored in arlshop_stock).
+# stock-scope: "" = follow shop.yml stock.synchronization (GLOBAL | SERVER | WORLD)
+# price-overrides: per server price override, for example:
+#   price-overrides:
+#     survival:
+#       buy: 600
+#       sell: 300
+# Sell restrictions (checked on sell hand / sell all):
+#   protected: true          -> never sellable
+#   allow-enchanted: true    -> enchanted items allowed
+#   allow-renamed: false     -> custom display name not allowed
+#   allow-lore: false        -> custom lore not allowed
+#   allow-custom-model-data: false -> custom model data not allowed
+#   allow-custom-pdc: false  -> custom persistent data not allowed
+#   custom-model-data: -1    -> -1 = any (rules above apply); 0+ = item must have this exact value
+items:
+  DIAMOND:
+    material: DIAMOND
+    title: "&bDiamond"
+    lore:
+      - "&7A shiny gem"
+    category: ORES
+    buy-price: 500
+    sell-price: 250
+    currency: MONEY
+    enabled: true
+    purchasable: true
+    sellable: true
+    protected: false
+    max-purchase: 64
+    max-sell: 64
+    stock: -1
+    stock-scope: ""
+    permission: ""
+    required-rank: ""
+    scope: GLOBAL
+    server: ""
+    world: ""
+    custom-model-data: -1
+    allow-enchanted: true
+    allow-renamed: false
+    allow-lore: false
+    allow-custom-model-data: false
+    allow-custom-pdc: false
+    price-overrides: {}
+  EMERALD:
+    material: EMERALD
+    title: "&aEmerald"
+    lore:
+      - "&7A green gem"
+    category: ORES
+    buy-price: 400
+    sell-price: 200
+    currency: MONEY
+    enabled: true
+    purchasable: true
+    sellable: true
+    protected: false
+    max-purchase: 64
+    max-sell: 64
+    stock: -1
+    stock-scope: ""
+    permission: ""
+    required-rank: ""
+    scope: GLOBAL
+    server: ""
+    world: ""
+    custom-model-data: -1
+    allow-enchanted: true
+    allow-renamed: false
+    allow-lore: false
+    allow-custom-model-data: false
+    allow-custom-pdc: false
+    price-overrides: {}

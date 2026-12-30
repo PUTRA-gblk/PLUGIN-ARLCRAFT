@@ -1,0 +1,13 @@
+# ArlShop database configuration.
+# ArlShop uses ArlCore ArlDatabase (SQLite or MySQL/MariaDB, configured in plugins/ArlCore/config.yml).
+# ArlShop does not open its own database connection and never duplicates ArlCore tables.
+database:
+  # Table names (change only before first start on a live network).
+  tables:
+    transactions: arlshop_transactions
+    stock: arlshop_stock
+    configs: arlshop_configs
+  # Rows older than this in PENDING / PAID / ITEMS_REMOVED are recovered on plugin start.
+  recovery-batch-size: 200
+  # Largest page size accepted from history queries.
+  max-page-size: 100

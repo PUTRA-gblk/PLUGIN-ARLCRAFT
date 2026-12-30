@@ -1,0 +1,240 @@
+# ArlShop GUI layout (ArlGUI inventory screens).
+# Every screen, slot, title and button is configured here. No text is hardcoded in code.
+gui:
+  screens:
+    main:
+      title: "&8ArlCraft Shop &7- Main Menu"
+      size: 54
+      category-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+      fill: true
+    category:
+      title: "&8Shop &7- %category%"
+      size: 54
+      content-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+      fill: true
+    detail:
+      title: "&8Shop &7- %item%"
+      size: 27
+      fill: true
+    sellall:
+      title: "&8Sell All Preview"
+      size: 54
+      content-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+      fill: true
+    history:
+      title: "&8My Transactions"
+      size: 54
+      content-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+      fill: true
+    search:
+      title: "&8Shop Search &7- %query%"
+      size: 54
+      content-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+      fill: true
+    admin:
+      title: "&8ArlShop Admin"
+      size: 54
+      content-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+      fill: true
+  navigation:
+    back-slot: 45
+    prev-slot: 48
+    next-slot: 50
+    close-slot: 49
+    refresh-slot: 53
+    search-slot: 46
+    history-slot: 47
+    sellhand-slot: 51
+    sellall-slot: 52
+    balance-slot: 4
+  detail:
+    minus-64-slot: 10
+    minus-8-slot: 11
+    minus-1-slot: 12
+    item-slot: 13
+    plus-1-slot: 14
+    plus-8-slot: 15
+    plus-64-slot: 16
+    confirm-slot: 21
+    cancel-slot: 23
+  sellall:
+    total-slot: 47
+    confirm-slot: 50
+  admin:
+    dashboard-slots:
+      categories: 11
+      items: 13
+      stock: 15
+      transactions: 17
+      settings: 19
+      reload: 21
+      close: 23
+  items:
+    fill:
+      material: GRAY_STAINED_GLASS_PANE
+      name: " "
+      lore: []
+    back:
+      material: ARROW
+      name: "&eBack"
+      lore: ["&7Return to the previous menu"]
+    prev:
+      material: SPECTRAL_ARROW
+      name: "&ePrevious Page"
+      lore: ["&7Page %page%/%pages%"]
+    next:
+      material: SPECTRAL_ARROW
+      name: "&eNext Page"
+      lore: ["&7Page %page%/%pages%"]
+    close:
+      material: BARRIER
+      name: "&cClose"
+      lore: []
+    refresh:
+      material: CLOCK
+      name: "&bRefresh"
+      lore: ["&7Reload this screen"]
+    search:
+      material: COMPASS
+      name: "&eSearch"
+      lore: ["&7Search items by name"]
+    history:
+      material: BOOK
+      name: "&eMy Transactions"
+      lore: ["&7View your shop history"]
+    sell-hand:
+      material: GOLD_INGOT
+      name: "&6Sell Hand"
+      lore: ["&7Sell the item in your hand"]
+    sell-all:
+      material: CHEST
+      name: "&6Sell All"
+      lore: ["&7Preview and sell all sellable items"]
+    cancel:
+      material: RED_CONCRETE
+      name: "&cCancel"
+      lore: []
+    confirm:
+      material: LIME_CONCRETE
+      name: "&aConfirm"
+      lore: ["&7Click to continue"]
+    confirm-buy:
+      material: LIME_CONCRETE
+      name: "&aConfirm Purchase"
+      lore: ["&7Item: &f%item%", "&7Amount: &f%amount%", "&7Total: &6%total% %currency%"]
+    confirm-sell:
+      material: LIME_CONCRETE
+      name: "&aConfirm Sale"
+      lore: ["&7Items: &f%amount%", "&7Total: &6%total% %currency%"]
+    minus-1:
+      material: RED_DYE
+      name: "&c-1"
+      lore: []
+    minus-8:
+      material: RED_DYE
+      name: "&c-8"
+      lore: []
+    minus-64:
+      material: RED_DYE
+      name: "&c-64"
+      lore: []
+    plus-1:
+      material: LIME_DYE
+      name: "&a+1"
+      lore: []
+    plus-8:
+      material: LIME_DYE
+      name: "&a+8"
+      lore: []
+    plus-64:
+      material: LIME_DYE
+      name: "&a+64"
+      lore: []
+    balance:
+      material: GOLD_INGOT
+      name: "&6Your Balance"
+      lore: ["&7Currency: &f%currency%", "&7Amount: &f%amount%"]
+    sellall-entry:
+      material: EMERALD
+      name: "&f%item%"
+      lore: ["&7Amount: &f%amount%", "&7Unit price: &6%unit% %currency%", "&7Total: &6%total% %currency%"]
+    sellall-total:
+      material: GOLD_BLOCK
+      name: "&6Total: &f%total% %currency%"
+      lore: ["&7Items: &f%amount%", "&7Click Confirm to sell everything listed"]
+    history-entry-buy:
+      material: EMERALD
+      name: "&aBUY &f%item%"
+      lore: ["&7Amount: &f%amount%", "&7Total: &6%total% %currency%", "&7Status: &f%status%", "&7Time: &f%time%", "&7Tx: &f%txn%"]
+    history-entry-sell:
+      material: GOLD_INGOT
+      name: "&6SELL &f%item%"
+      lore: ["&7Amount: &f%amount%", "&7Total: &6%total% %currency%", "&7Status: &f%status%", "&7Time: &f%time%", "&7Tx: &f%txn%"]
+    admin-category:
+      material: CHEST
+      name: "&eCategory Management"
+      lore: ["&7Create, edit, delete categories", "&7Set icon, name, lore, slot, position"]
+    admin-item:
+      material: DIAMOND
+      name: "&eItem Management"
+      lore: ["&7Add, edit, remove shop items", "&7Set prices, stock, limits, permission, rank"]
+    admin-stock:
+      material: CHEST_MINECART
+      name: "&eStock Management"
+      lore: ["&7View and set shop stock"]
+    admin-history:
+      material: BOOK
+      name: "&eTransaction History"
+      lore: ["&7Search player, item, filter buy/sell"]
+    admin-settings:
+      material: COMPARATOR
+      name: "&eShop Settings"
+      lore: ["&7Toggle shop, buy, sell, sell all", "&7Configure cooldown, confirmation, stock"]
+    admin-reload:
+      material: REDSTONE
+      name: "&eReload Configuration"
+      lore: ["&7Reload all ArlShop files"]
+    dashboard-stats:
+      material: NETHER_STAR
+      name: "&6ArlShop Dashboard"
+      lore: ["&7Categories: &f%categories%", "&7Items: &f%items%", "&7Transactions: &f%transactions%", "&7Buys: &f%buys%", "&7Sells: &f%sells%", "&7Buy revenue: &6%buy_revenue%", "&7Sell payout: &6%sell_payout%", "&7Shop open: &f%open%"]
+    admin-category-entry:
+      material: CHEST
+      name: "&f%category%"
+      lore: ["&7Enabled: &f%enabled%", "&7Slot: &f%slot%", "&7Page: &f%page%", "&7Position: &f%position%", "&7Click to edit"]
+    admin-item-entry:
+      material: PAPER
+      name: "&f%item%"
+      lore: ["&7Category: &f%category%", "&7Buy: &6%buy% &7Sell: &6%sell% %currency%", "&7Stock: &f%stock%", "&7Enabled: &f%enabled%", "&7Click to edit"]
+    admin-stock-entry:
+      material: CHEST
+      name: "&f%item%"
+      lore: ["&7Stock: &f%stock%", "&7Scope: &f%scope%", "&7Click to change stock"]
+    admin-tx-entry:
+      material: PAPER
+      name: "&f%item% &7- &f%type%"
+      lore: ["&7Player: &f%player%", "&7Amount: &f%amount%", "&7Total: &6%total% %currency%", "&7Status: &f%status%", "&7Server: &f%server%", "&7Time: &f%time%", "&7Tx: &f%txn%"]
+    admin-create:
+      material: EMERALD
+      name: "&aCreate New"
+      lore: ["&7Click and type the details in chat"]
+    admin-delete:
+      material: TNT
+      name: "&cDelete"
+      lore: ["&7Click and type 'delete' in chat to confirm"]
+    toggle:
+      material: LIME_DYE
+      name: "&e%label%"
+      lore: ["&7Current: &f%value%", "&7Click to toggle"]
+    action:
+      material: BOOK
+      name: "&e%label%"
+      lore: ["&7Current: &f%value%", "&7Click to change in chat"]
+    action-danger:
+      material: TNT
+      name: "&c%label%"
+      lore: ["&7%value%"]
+    editor-info:
+      material: PAPER
+      name: "&f%label%"
+      lore: ["&7ID: &f%id%", "&7Value: &f%value%"]

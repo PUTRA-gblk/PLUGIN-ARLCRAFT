@@ -1,0 +1,12 @@
+# Sell settings
+sell:
+  # Extra permission needed to sell (arlshop.sell / arlshop.sellall are always required).
+  require-permission: ""
+  # Seconds a sell preview stays valid.
+  confirm-timeout-seconds: 60
+  # Largest number of items in one sell transaction.
+  maximum-quantity: 2304
+  # Item rules (custom name, lore, enchantments, PDC, custom model data) are configured
+  # per item in items.yml:
+  #   allow-enchanted, allow-renamed, allow-lore, allow-custom-model-data, allow-custom-pdc
+  # protected: true makes an item impossible to sell (quest items, important items).
