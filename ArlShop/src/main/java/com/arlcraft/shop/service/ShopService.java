@@ -48,11 +48,11 @@ import java.util.logging.Level;
  */
 public final class ShopService {
 
-    public record PendingBuy(String itemId, int amount, long unitPrice, long total, long expiresAt) { }
-    public record PendingSellHand(String itemId, int amount, long unitPrice, long total, long expiresAt) { }
-    public record SellEntry(int slot, String itemId, String itemTitle, String material, ItemStack stack, int amount, long unitPrice, long total) { }
+    public record PendingBuy(String itemId, int amount, java.math.BigDecimal unitPrice, long total, long expiresAt) { }
+    public record PendingSellHand(String itemId, int amount, java.math.BigDecimal unitPrice, long total, long expiresAt) { }
+    public record SellEntry(int slot, String itemId, String itemTitle, String material, ItemStack stack, int amount, java.math.BigDecimal unitPrice, long total) { }
     public record SellAllPlan(List<SellEntry> entries, long total, int amount, long expiresAt) { }
-    public record SellCheck(ItemDef item, String errorKey, String rank, int amount, long unitPrice, long total) {
+    public record SellCheck(ItemDef item, String errorKey, String rank, int amount, java.math.BigDecimal unitPrice, long total) {
         public boolean ok() { return item != null && errorKey == null; }
     }
 
@@ -204,8 +204,8 @@ public final class ShopService {
         return s == null ? "" : org.bukkit.ChatColor.stripColor(org.bukkit.ChatColor.translateAlternateColorCodes('&', s));
     }
 
-    public double buyPrice(ItemDef d) { return ScopeRules.buyPrice(d, serverName()); }
-    public double sellPrice(ItemDef d) { return ScopeRules.sellPrice(d, serverName()); }
+    public java.math.BigDecimal buyPrice(ItemDef d) { return ScopeRules.buyPrice(d, serverName()); }
+    public java.math.BigDecimal sellPrice(ItemDef d) { return ScopeRules.sellPrice(d, serverName()); }
 
     public int maxBuy(ItemDef d) { return Math.max(1, Math.min(d.maxPurchase, cfg().buyMaxQuantity())); }
     public int maxSell(ItemDef d) { return Math.max(1, Math.min(d.maxSell, Math.min(cfg().sellMaxQuantity(), cfg().sellAllMaxItems()))); }
@@ -495,7 +495,7 @@ public final class ShopService {
         rec.itemId = d.id;
         rec.material = d.material.name();
         rec.amount = amount;
-        rec.unitPrice = Math.round(buyPrice(d));
+        rec.unitPrice = buyPrice(d).longValue();
         rec.total = total;
         rec.currency = cur;
         rec.status = TxStatus.PENDING;
@@ -637,7 +637,7 @@ public final class ShopService {
             return;
         }
         String cur = currency(d);
-        pendingBuy.put(p.getUniqueId(), new PendingBuy(d.id, amount, Math.round(buyPrice(d)), total,
+        pendingBuy.put(p.getUniqueId(), new PendingBuy(d.id, amount, buyPrice(d), total,
                 System.currentTimeMillis() + cfg().buyConfirmTimeout() * 1000L));
         send(p, "buy-preview", "amount", String.valueOf(amount), "item", cfg().itemTitle(d), "total", String.valueOf(total), "currency", cur,
                 "command", "/shop buy " + d.id + " " + amount + " confirm");
@@ -658,16 +658,16 @@ public final class ShopService {
     // ------------------------------------------------------------------
 
     public SellCheck evaluateStack(Player p, ItemStack stack, int maxOverride) {
-        if (stack == null || stack.getType().isAir()) return new SellCheck(null, "sell-hand-empty", null, 0, 0, 0);
+        if (stack == null || stack.getType().isAir()) return new SellCheck(null, "sell-hand-empty", null, 0, java.math.BigDecimal.ZERO, 0);
         SellMatcher.Match m = matchSell(p, stack);
-        if (!m.ok()) return new SellCheck(null, restrictionMessageKey(m.reason()), null, stack.getAmount(), 0, 0);
+        if (!m.ok()) return new SellCheck(null, restrictionMessageKey(m.reason()), null, stack.getAmount(), java.math.BigDecimal.ZERO, 0);
         ItemDef d = m.item();
         int amount = stack.getAmount();
         int max = maxOverride > 0 ? Math.min(maxSell(d), maxOverride) : maxSell(d);
-        if (!PriceMath.validAmount(amount, max)) return new SellCheck(null, "max-sell", null, amount, 0, Math.round(sellPrice(d)));
+        if (!PriceMath.validAmount(amount, max)) return new SellCheck(null, "max-sell", null, amount, sellPrice(d), 0);
         long total = PriceMath.total(sellPrice(d), amount, max, cfg().maxTotalPrice());
-        if (total <= 0) return new SellCheck(null, "invalid-amount", null, amount, 0, Math.round(sellPrice(d)));
-        return new SellCheck(d, null, null, amount, Math.round(sellPrice(d)), total);
+        if (total <= 0) return new SellCheck(null, "invalid-amount", null, amount, sellPrice(d), 0);
+        return new SellCheck(d, null, null, amount, sellPrice(d), total);
     }
 
     public void sellHandPreview(Player p) {
@@ -700,7 +700,7 @@ public final class ShopService {
         SellCheck chk = evaluateStack(p, hand, 0);
         if (!chk.ok()) { send(p, chk.errorKey()); return; }
         if (!chk.item().id.equals(ps.itemId()) || chk.amount() != ps.amount()) { send(p, "inventory-changed"); return; }
-        if (chk.unitPrice() != ps.unitPrice()) { send(p, "price-changed"); return; }
+        if (chk.unitPrice().compareTo(ps.unitPrice()) != 0) { send(p, "price-changed"); return; }
         pendingSell.remove(p.getUniqueId());
         executeSellHand(p, chk.item(), chk);
     }
@@ -844,7 +844,7 @@ public final class ShopService {
         rec.itemId = itemId;
         rec.material = material;
         rec.amount = amount;
-        rec.unitPrice = amount > 0 ? Math.round((double) total / amount) : 0;
+        rec.unitPrice = amount > 0 ? (total / amount) : 0;
         rec.total = total;
         rec.currency = currency;
         rec.status = TxStatus.PENDING;

@@ -416,9 +416,10 @@ public final class AdminShopGui {
             if (!require(pl, "arlshop.admin.price")) return;
             ask(pl, "prompt-buy-price", text -> {
                 if (!require(pl, "arlshop.admin.price")) return;
-                double v = parseDouble(text);
-                if (v < 0) { pl.sendMessage(cfg().prefixed("input-invalid-number")); return; }
-                cfg().setItemValue(id, "buy-price", v);
+                java.math.BigDecimal v;
+                try { v = new java.math.BigDecimal(text.trim()); } catch (NumberFormatException e) { pl.sendMessage(cfg().prefixed("input-invalid-number")); return; }
+                if (v.compareTo(java.math.BigDecimal.ZERO) < 0) { pl.sendMessage(cfg().prefixed("input-invalid-number")); return; }
+                cfg().setItemValue(id, "buy-price", v.toPlainString());
                 plugin.reloadAll(true, ShopNetworkEvent.PRICE_UPDATED);
                 pl.sendMessage(cfg().prefixed("price-set", "id", id));
                 openItemEditor(pl, id);
@@ -428,9 +429,10 @@ public final class AdminShopGui {
             if (!require(pl, "arlshop.admin.price")) return;
             ask(pl, "prompt-sell-price", text -> {
                 if (!require(pl, "arlshop.admin.price")) return;
-                double v = parseDouble(text);
-                if (v < 0) { pl.sendMessage(cfg().prefixed("input-invalid-number")); return; }
-                cfg().setItemValue(id, "sell-price", v);
+                java.math.BigDecimal v;
+                try { v = new java.math.BigDecimal(text.trim()); } catch (NumberFormatException e) { pl.sendMessage(cfg().prefixed("input-invalid-number")); return; }
+                if (v.compareTo(java.math.BigDecimal.ZERO) < 0) { pl.sendMessage(cfg().prefixed("input-invalid-number")); return; }
+                cfg().setItemValue(id, "sell-price", v.toPlainString());
                 plugin.reloadAll(true, ShopNetworkEvent.PRICE_UPDATED);
                 pl.sendMessage(cfg().prefixed("price-set", "id", id));
                 openItemEditor(pl, id);
@@ -675,8 +677,9 @@ public final class AdminShopGui {
         }, "label", label, "value", String.valueOf(current));
     }
 
-    private static String fmt(double v) {
-        if (v == Math.rint(v)) return String.valueOf((long) v);
-        return String.format(java.util.Locale.ROOT, "%.2f", v);
+    private static String fmt(java.math.BigDecimal v) {
+        if (v == null) v = java.math.BigDecimal.ZERO;
+        if (v.stripTrailingZeros().scale() <= 0) return v.toBigInteger().toString();
+        return v.stripTrailingZeros().toPlainString();
     }
 }

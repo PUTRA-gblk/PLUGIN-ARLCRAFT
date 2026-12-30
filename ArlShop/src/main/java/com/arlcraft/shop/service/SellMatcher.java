@@ -29,7 +29,7 @@ public final class SellMatcher {
             if (d.material != snap.material()) continue;
             if (!d.enabled) { last = "disabled"; continue; }
             if (d.protectedItem || !d.sellable) { sawProtected = true; continue; }
-            if (!(d.sellPrice > 0)) { last = "no-price"; continue; }
+            if (d.sellPrice == null || d.sellPrice.compareTo(java.math.BigDecimal.ZERO) <= 0) { last = "no-price"; continue; }
             if (snap.enchanted() && !d.allowEnchanted) { last = "enchanted"; continue; }
             if (snap.customName() && !d.allowRenamed) { last = "renamed"; continue; }
             if (snap.lore() && !d.allowLore) { last = "lore"; continue; }

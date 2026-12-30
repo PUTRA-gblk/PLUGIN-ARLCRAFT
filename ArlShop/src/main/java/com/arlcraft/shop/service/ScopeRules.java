@@ -3,6 +3,7 @@ package com.arlcraft.shop.service;
 import com.arlcraft.shop.model.ItemDef;
 import com.arlcraft.shop.model.Scope;
 
+import java.math.BigDecimal;
 import java.util.Locale;
 
 /** Pure scope and price resolution (GLOBAL / SERVER / WORLD). */
@@ -26,17 +27,19 @@ public final class ScopeRules {
         return available(cat.scope, cat.server, cat.world, server, world);
     }
 
-    public static double buyPrice(ItemDef item, String server) {
-        double[] o = item.override(server);
-        return o != null && o.length > 0 && o[0] > 0 ? o[0] : item.buyPrice;
+    public static BigDecimal buyPrice(ItemDef item, String server) {
+        BigDecimal[] o = item.override(server);
+        if (o != null && o.length > 0 && o[0] != null && o[0].compareTo(BigDecimal.ZERO) > 0) return o[0];
+        return item.buyPrice == null ? BigDecimal.ZERO : item.buyPrice;
     }
 
-    public static double sellPrice(ItemDef item, String server) {
-        double[] o = item.override(server);
-        return o != null && o.length > 1 && o[1] > 0 ? o[1] : item.sellPrice;
+    public static BigDecimal sellPrice(ItemDef item, String server) {
+        BigDecimal[] o = item.override(server);
+        if (o != null && o.length > 1 && o[1] != null && o[1].compareTo(BigDecimal.ZERO) > 0) return o[1];
+        return item.sellPrice == null ? BigDecimal.ZERO : item.sellPrice;
     }
 
-    /** Stock key: GLOBAL | SERVER:&lt;name&gt; | WORLD:&lt;name&gt;. */
+    /** Stock key: GLOBAL | SERVER:<name> | WORLD:<name>. */
     public static String stockKey(ItemDef item, String server, String world, String syncScope) {
         String raw = item.stockScope != null && !item.stockScope.isBlank() ? item.stockScope : syncScope;
         Scope sc = Scope.parse(raw, Scope.GLOBAL);

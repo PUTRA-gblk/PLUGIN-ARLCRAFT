@@ -110,6 +110,20 @@ public final class ShopRepository {
     // Transactions
     // ------------------------------------------------------------------
 
+    public TxRecord getTransaction(String txnId) {
+        if (txnId == null || txnId.isBlank()) return null;
+        String sql = "SELECT * FROM " + tx() + " WHERE txn_id = ?";
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, txnId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? read(rs) : null;
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.WARNING, "ArlShop getTransaction failed: " + e.getMessage());
+            return null;
+        }
+    }
+
     public boolean insertTx(TxRecord r) {
         String sql = "INSERT INTO " + tx() + " (txn_id,idempotency_key,player_uuid,player_name,type,item_id,material,amount,unit_price,total,currency,status,server_id,world_name,economy_txn_id,details,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {

@@ -16,6 +16,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -196,8 +197,8 @@ public final class ShopConfig {
                 d.title = color(is.getString("title", key));
                 d.lore = colorList(is.getStringList("lore"));
                 d.category = is.getString("category", "").trim().toUpperCase(Locale.ROOT);
-                d.buyPrice = finiteNonNegative(is.getDouble("buy-price", 0));
-                d.sellPrice = finiteNonNegative(is.getDouble("sell-price", 0));
+                d.buyPrice = toBigDecimal(is.get("buy-price", 0));
+                d.sellPrice = toBigDecimal(is.get("sell-price", 0));
                 d.currency = is.getString("currency", defaultCurrency()).trim().toUpperCase(Locale.ROOT);
                 d.enabled = d.enabled && is.getBoolean("enabled", true);
                 d.purchasable = is.getBoolean("purchasable", true);
@@ -223,9 +224,9 @@ public final class ShopConfig {
                     for (String srv : ov.getKeys(false)) {
                         ConfigurationSection o = ov.getConfigurationSection(srv);
                         if (o == null) continue;
-                        double b = o.contains("buy") ? finiteNonNegative(o.getDouble("buy")) : -1;
-                        double s = o.contains("sell") ? finiteNonNegative(o.getDouble("sell")) : -1;
-                        d.priceOverrides.put(srv.toLowerCase(Locale.ROOT), new double[]{b, s});
+                        BigDecimal b = o.contains("buy") ? toBigDecimal(o.get("buy")) : new BigDecimal(-1);
+                        BigDecimal s = o.contains("sell") ? toBigDecimal(o.get("sell")) : new BigDecimal(-1);
+                        d.priceOverrides.put(srv.toLowerCase(Locale.ROOT), new BigDecimal[]{b, s});
                     }
                 }
                 if (is.contains("price-overrides") && !is.isConfigurationSection("price-overrides")) {
@@ -271,6 +272,21 @@ public final class ShopConfig {
     private static double finiteNonNegative(double v) {
         if (Double.isNaN(v) || Double.isInfinite(v) || v < 0) return 0;
         return v;
+    }
+
+    /** Converts a config value (Number or String) to a non-negative BigDecimal. Never uses new BigDecimal(double). */
+    private static BigDecimal toBigDecimal(Object v) {
+        if (v == null) return BigDecimal.ZERO;
+        BigDecimal bd;
+        if (v instanceof BigDecimal) bd = (BigDecimal) v;
+        else if (v instanceof Number) bd = new BigDecimal(v.toString());
+        else {
+            String s = String.valueOf(v).trim();
+            if (s.isEmpty()) return BigDecimal.ZERO;
+            try { bd = new BigDecimal(s); } catch (NumberFormatException e) { return BigDecimal.ZERO; }
+        }
+        if (bd.compareTo(BigDecimal.ZERO) < 0) return BigDecimal.ZERO;
+        return bd;
     }
 
     public Map<String, List<String>> parseWarnings() { return Collections.unmodifiableMap(warnings); }

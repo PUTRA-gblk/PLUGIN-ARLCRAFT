@@ -13,6 +13,8 @@ import com.arlcraft.shop.gui.ChatInput;
 import com.arlcraft.shop.gui.PlayerShopGui;
 import com.arlcraft.shop.net.ShopNetwork;
 import com.arlcraft.shop.net.ShopNetworkEvent;
+import com.arlcraft.shop.api.ShopAPI;
+import com.arlcraft.shop.api.ShopApiImpl;
 import com.arlcraft.shop.placeholder.ShopPlaceholders;
 import com.arlcraft.shop.service.ShopService;
 import com.arlcraft.shop.storage.ShopRepository;
@@ -31,6 +33,7 @@ public final class ArlShop extends JavaPlugin {
     private PlayerShopGui playerGui;
     private AdminShopGui adminGui;
     private ShopPlaceholders placeholders;
+    private ShopApiImpl shopApi;
     private String serverName = "Server";
     private String networkId = "server-01";
 
@@ -54,6 +57,12 @@ public final class ArlShop extends JavaPlugin {
         registerCommands();
         placeholders = new ShopPlaceholders(this);
         placeholders.register();
+        shopApi = new ShopApiImpl(this);
+        try {
+            com.arlcraft.core.api.ArlApiRegistryAPI reg = com.arlcraft.core.api.ArlCoreProvider.apiRegistry();
+            if (reg != null) reg.registerApi(ShopAPI.class, new com.arlcraft.core.api.registry.ApiVersion(1, 0, 0), "ArlShop", shopApi);
+        } catch (Throwable t) { getLogger().warning("ArlAPI registration failed: " + t.getMessage()); }
+        try { org.bukkit.Bukkit.getServicesManager().register(ShopAPI.class, shopApi, this, org.bukkit.plugin.ServicePriority.Normal); } catch (Throwable t) { }
         service.start();
         getLogger().info("ArlShop enabled. categories=" + config.categories().size()
                 + " items=" + config.items().size()
@@ -66,6 +75,7 @@ public final class ArlShop extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        try { com.arlcraft.core.api.ArlApiRegistryAPI reg = com.arlcraft.core.api.ArlCoreProvider.apiRegistry(); if (reg != null) reg.unregisterApi(ShopAPI.class); } catch (Throwable ignored) { }
         if (service != null) service.shutdown();
         if (network != null) network.stop();
         getLogger().info("ArlShop disabled.");

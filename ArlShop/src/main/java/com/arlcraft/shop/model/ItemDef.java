@@ -2,6 +2,7 @@ package com.arlcraft.shop.model;
 
 import org.bukkit.Material;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,8 +16,8 @@ public final class ItemDef {
     public String title;
     public List<String> lore = new ArrayList<>();
     public String category = "";
-    public double buyPrice = 0;
-    public double sellPrice = 0;
+    public BigDecimal buyPrice = BigDecimal.ZERO;
+    public BigDecimal sellPrice = BigDecimal.ZERO;
     public String currency = "MONEY";
     public boolean enabled = true;
     public boolean purchasable = true;
@@ -40,11 +41,11 @@ public final class ItemDef {
     public boolean allowCustomModelData = false;
     public boolean allowCustomPdc = false;
     /** server name (lower case) -> [buy, sell] */
-    public final Map<String, double[]> priceOverrides = new LinkedHashMap<>();
+    public final Map<String, BigDecimal[]> priceOverrides = new LinkedHashMap<>();
 
     public boolean isStockLimited() { return stock >= 0; }
 
-    public double[] override(String server) {
+    public BigDecimal[] override(String server) {
         if (server == null) return null;
         return priceOverrides.get(server.toLowerCase(Locale.ROOT));
     }

@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 /** Player shop screens built with ArlGUI (no second GUI system). */
 public final class PlayerShopGui {
 
-    private record DetailState(String itemId, int amount, long unitPrice) { }
+    private record DetailState(String itemId, int amount, java.math.BigDecimal unitPrice) { }
 
     private final ArlShop plugin;
     private final AtomicLong seq = new AtomicLong();
@@ -283,7 +283,7 @@ public final class PlayerShopGui {
         UUID uuid = p.getUniqueId();
         DetailState existing = detail.get(uuid);
         int amount = existing != null && existing.itemId().equals(d.id) ? existing.amount() : 1;
-        DetailState cur = new DetailState(d.id, amount, Math.round(service().buyPrice(d)));
+        DetailState cur = new DetailState(d.id, amount, service().buyPrice(d));
         detail.put(uuid, cur);
         if (!service().stockActive(d)) { buildDetail(p, cur); return; }
         service().prefetchStocks(List.of(d), p, () -> buildDetail(p, cur));
@@ -301,7 +301,7 @@ public final class PlayerShopGui {
         int amount = Math.max(1, Math.min(st.amount(), max));
         long total = service().buyTotal(d, amount);
         String cur = service().currency(d);
-        if (total <= 0) total = Math.max(0, Math.round(service().buyPrice(d) * amount));
+        if (total <= 0) total = service().buyTotal(d, amount);
         DetailState now = new DetailState(d.id, amount, st.unitPrice());
         detail.put(p.getUniqueId(), now);
 
@@ -330,7 +330,7 @@ public final class PlayerShopGui {
                 if (s == null) return;
                 long expected = service().buyTotal(d, s.amount());
                 if (expected <= 0) { service().send(pl, "invalid-amount", "max", String.valueOf(service().maxBuy(d))); return; }
-                if (Math.round(service().buyPrice(d)) != s.unitPrice()) {
+                if (service().buyPrice(d).compareTo(s.unitPrice()) != 0) {
                     service().send(pl, "price-changed");
                     detail.remove(pl.getUniqueId());
                     openDetail(pl, d.id);
@@ -480,8 +480,9 @@ public final class PlayerShopGui {
         for (String[] e : kv) p.sendMessage(cfg().msg("tx-detail-line", "k", e[0], "v", e[1]));
     }
 
-    private static String fmt(double v) {
-        if (v == Math.rint(v)) return String.valueOf((long) v);
-        return String.format(Locale.ROOT, "%.2f", v);
+    private static String fmt(java.math.BigDecimal v) {
+        if (v == null) v = java.math.BigDecimal.ZERO;
+        if (v.stripTrailingZeros().scale() <= 0) return v.toBigInteger().toString();
+        return v.stripTrailingZeros().toPlainString();
     }
 }
