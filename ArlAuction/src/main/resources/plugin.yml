@@ -1,0 +1,39 @@
+name: ArlAuction
+version: 2.0.0
+main: com.arlcraft.auction.ArlAuction
+api-version: '25.0'
+depend: [ArlCore, ArlEconomy, ArlRanks, ArlPermissions, ArlGUI]
+commands:
+  ah:
+    description: ArlAuction commands
+    usage: /ah [subcommand]
+    aliases: [auction]
+permissions:
+  arlauction.use:
+    default: true
+  arlauction.sell:
+    default: true
+  arlauction.buy:
+    default: true
+  arlauction.search:
+    default: true
+  arlauction.cancel:
+    default: true
+  arlauction.history:
+    default: true
+  arlauction.mailbox:
+    default: true
+  arlauction.admin:
+    default: op
+  arlauction.admin.reload:
+    default: op
+  arlauction.admin.listings:
+    default: op
+  arlauction.admin.remove:
+    default: op
+  arlauction.admin.expire:
+    default: op
+  arlauction.admin.refund:
+    default: op
+  arlauction.admin.mailbox:
+    default: op

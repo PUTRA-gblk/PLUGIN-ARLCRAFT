@@ -1,0 +1,22 @@
+default-duration-hours: 48
+minimum-duration-hours: 1
+maximum-duration-hours: 168
+max-listing-amount: 64
+min-price: 1
+max-price: 1000000000
+tax:
+  enabled: true
+  rate: 5.0
+  minimum: 0
+  maximum: 1000000
+  seller-pays: true
+  destination: server
+listing-fee:
+  enabled: false
+  amount: 0
+blacklisted-materials: []
+allowed-worlds: []
+network:
+  enabled: false
+  sync-listings: true
+  sync-purchases: true
