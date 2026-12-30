@@ -1,0 +1,51 @@
+ranks:
+  ARLNEW:
+    interest-rate: 0.0002
+    interest-cap: 100
+    transfer-fee: 0.03
+    transfer-limit: 10000
+  SOCIAL:
+    interest-rate: 0.0003
+    interest-cap: 250
+    transfer-fee: 0.025
+    transfer-limit: 25000
+  SOCIAL_PLUS:
+    interest-rate: 0.0004
+    interest-cap: 500
+    transfer-fee: 0.02
+    transfer-limit: 50000
+  ARLEWS:
+    interest-rate: 0.0005
+    interest-cap: 1000
+    transfer-fee: 0.018
+    transfer-limit: 100000
+  ARLEWS_PLUS:
+    interest-rate: 0.0006
+    interest-cap: 1500
+    transfer-fee: 0.015
+    transfer-limit: 200000
+  ARLEWS_PLUS_PLUS:
+    interest-rate: 0.0007
+    interest-cap: 2500
+    transfer-fee: 0.012
+    transfer-limit: 350000
+  ARLART:
+    interest-rate: 0.0008
+    interest-cap: 4000
+    transfer-fee: 0.01
+    transfer-limit: 500000
+  ARLART_PLUS:
+    interest-rate: 0.0009
+    interest-cap: 6000
+    transfer-fee: 0.008
+    transfer-limit: 750000
+  ARLART_PLUS_PLUS:
+    interest-rate: 0.0010
+    interest-cap: 8000
+    transfer-fee: 0.005
+    transfer-limit: 1000000
+  DONATUR_PLUS_PLUS_PLUS:
+    interest-rate: 0.0012
+    interest-cap: 12000
+    transfer-fee: 0.0
+    transfer-limit: 2000000

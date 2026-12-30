@@ -1,0 +1,32 @@
+name: ArlBank
+version: 1.0.0
+main: com.arlcraft.bank.ArlBank
+api-version: '25.0'
+commands:
+  bank:
+    description: Bank commands
+    usage: /bank <balance|deposit|withdraw|transfer|interest|history|rank|menu|help>
+    aliases: [b]
+  bankadmin:
+    description: Bank admin commands
+    usage: /bankadmin <info|set|add|remove|reset|lock|unlock|history|interest|reload|debug>
+permissions:
+  arlbank.use: {default: true}
+  arlbank.balance: {default: true}
+  arlbank.deposit: {default: true}
+  arlbank.withdraw: {default: true}
+  arlbank.transfer: {default: true}
+  arlbank.interest: {default: true}
+  arlbank.history: {default: true}
+  arlbank.admin: {default: op}
+  arlbank.admin.info: {default: op}
+  arlbank.admin.set: {default: op}
+  arlbank.admin.add: {default: op}
+  arlbank.admin.remove: {default: op}
+  arlbank.admin.reset: {default: op}
+  arlbank.admin.lock: {default: op}
+  arlbank.admin.unlock: {default: op}
+  arlbank.admin.history: {default: op}
+  arlbank.admin.interest: {default: op}
+  arlbank.admin.reload: {default: op}
+  arlbank.admin.debug: {default: op}

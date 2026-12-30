@@ -1,0 +1,31 @@
+enabled: true
+server-id: server-01
+min-deposit: 1
+max-deposit: 1000000000
+min-withdraw: 1
+max-withdraw: 1000000000
+min-transfer: 1
+max-transfer: 1000000000
+transaction-cooldown: 0
+history-limit: 100
+business-accounts-enabled: false
+interest:
+  enabled: false
+  rate: 0.0002
+  interval-ticks: 72000
+  min-balance: 0
+  max-interest: 10000
+  compounding: false
+fees:
+  deposit: 0.0
+  withdraw: 0.0
+  transfer: 0.0
+  deposit-enabled: false
+  withdraw-enabled: false
+  transfer-enabled: false
+limits:
+  daily-count: 100
+  daily-amount: 1000000000
+network:
+  channel: arlbanks:sync
+  enabled: true
